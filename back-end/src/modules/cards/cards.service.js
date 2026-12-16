@@ -1380,6 +1380,12 @@ async function updateCardPricesFromLiga() {
       `${notFound.length} com falha, ${skipped.length} sem edition_code`
     );
   }
+
+  return {
+    updated: updated.length,
+    notFound: notFound.length,
+    skipped: skipped.length,
+  };
 }
 
 module.exports = {

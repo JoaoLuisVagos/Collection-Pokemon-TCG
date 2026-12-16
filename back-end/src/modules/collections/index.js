@@ -3,6 +3,7 @@ const {
   getCollection,
   deleteCardCollection,
   removeOneCardCollection,
+  updateCollectionPrices,
 } = require('./collections.controller');
 
 module.exports = {
@@ -10,4 +11,5 @@ module.exports = {
   getCollection,
   deleteCardCollection,
   removeOneCardCollection,
+  updateCollectionPrices,
 };

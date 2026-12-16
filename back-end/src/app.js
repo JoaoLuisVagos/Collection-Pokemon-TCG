@@ -1,7 +1,7 @@
 const express = require('express');
 const cors = require('cors');
 const { getPool } = require('./config/db');
-const { isDatabaseConfigured } = require('./config/env');
+const { env, isDatabaseConfigured } = require('./config/env');
 const cardsRoutes = require('./routes/cards.routes');
 const collectionsRoutes = require('./routes/collections.routes');
 const usersRoutes = require('./routes/users.routes');
@@ -9,7 +9,13 @@ const pricesRoutes = require('./routes/prices.routes');
 
 const app = express();
 
-app.use(cors());
+app.use(cors({
+  origin(origin, callback) {
+    callback(null, !origin || env.corsOrigins.includes(origin));
+  },
+  methods: ['GET', 'HEAD', 'POST', 'PATCH', 'DELETE', 'OPTIONS'],
+  allowedHeaders: ['Content-Type', 'Authorization'],
+}));
 app.use(express.json());
 
 app.get('/health/live', (req, res) => {

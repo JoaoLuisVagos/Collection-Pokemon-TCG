@@ -4,6 +4,7 @@ import { useAuth } from '../context/AuthContext';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faTrash } from '@fortawesome/free-solid-svg-icons';
 import CardArt from '../components/cards/CardArt';
+import ToastContainer from '../components/ToastContainer';
 
 function formatBrl(value) {
   return Number.isFinite(Number(value))
@@ -20,7 +21,26 @@ function CollectionPage() {
   const [totalValueBrl, setTotalValueBrl] = useState(0);
   const [selectedItem, setSelectedItem] = useState(null);
   const [removingOne, setRemovingOne] = useState(false);
+  const [updatingPrices, setUpdatingPrices] = useState(false);
+  const [toasts, setToasts] = useState([]);
   const collectionRequestRef = useRef(null);
+  const updatingPricesRef = useRef(false);
+  const toastCounterRef = useRef(0);
+
+  function dismissToast(id) {
+    setToasts((previousToasts) => previousToasts.filter((toast) => toast.id !== id));
+  }
+
+  function pushToast(message, type = 'info', durationMs = 2600) {
+    const id = `${Date.now()}-${toastCounterRef.current++}`;
+    setToasts((previousToasts) => [...previousToasts, { id, message, type }]);
+
+    if (durationMs > 0) {
+      setTimeout(() => dismissToast(id), durationMs);
+    }
+
+    return id;
+  }
 
   const loadCollection = useCallback(async (page = 1) => {
     const requestKey = `${token || 'anonymous'}:${page}`;
@@ -87,6 +107,35 @@ function CollectionPage() {
     }
   }, [loadCollection, pagination.page, removingOne, selectedItem, token]);
 
+  async function handleUpdatePrices() {
+    if (updatingPricesRef.current) return;
+
+    updatingPricesRef.current = true;
+    setUpdatingPrices(true);
+    const loadingToastId = pushToast('Atualizando preços da coleção...', 'loading', 0);
+
+    try {
+      const response = await request('/collections/update-prices', {
+        method: 'POST',
+        token,
+      });
+      collectionRequestRef.current = null;
+      await loadCollection(pagination.page);
+      pushToast(
+        `Atualização concluída: ${response.updated} preço(s) atualizado(s), ` +
+        `${response.notFound} com falha e ${response.skipped} ignorada(s).`,
+        'success',
+        6000
+      );
+    } catch (updateError) {
+      pushToast(updateError.message || 'Erro ao atualizar os preços.', 'error', 5000);
+    } finally {
+      dismissToast(loadingToastId);
+      updatingPricesRef.current = false;
+      setUpdatingPrices(false);
+    }
+  }
+
   useEffect(() => {
     loadCollection(1);
   }, [loadCollection]);
@@ -104,10 +153,19 @@ function CollectionPage() {
 
   return (
     <section className="page-stack">
+      <ToastContainer toasts={toasts} onDismiss={dismissToast} />
       <div className="page-card">
         <h2>Minha coleção</h2>
         <p className="muted">Total de itens: {pagination.totalItems}</p>
         <p className="muted">Valor total (BRL): {totalValueBrl?.toFixed(2) || '0.00'}</p>
+        <button
+          className="button"
+          type="button"
+          onClick={handleUpdatePrices}
+          disabled={updatingPrices}
+        >
+          {updatingPrices ? 'Atualizando preços...' : 'Atualizar preços'}
+        </button>
       </div>
 
       {error ? <div className="alert error">{error}</div> : null}

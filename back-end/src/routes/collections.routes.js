@@ -5,6 +5,7 @@ const {
   getCollection,
   deleteCardCollection,
   removeOneCardCollection,
+  updateCollectionPrices,
 } = require('../modules/collections');
 
 const router = express.Router();
@@ -13,6 +14,7 @@ router.use(authenticateRequest);
 
 router.get('/', getCollection);
 router.post('/', addToCollection);
+router.post('/update-prices', updateCollectionPrices);
 router.patch('/:cardId/decrement', removeOneCardCollection);
 router.delete('/:cardId', deleteCardCollection);
 

@@ -26,6 +26,52 @@ test('health live endpoint responde 200 sem banco', async () => {
   });
 });
 
+test('preflight CORS permite a origem publicada e os headers usados pela aplicação', async () => {
+  await withServer(async (baseUrl) => {
+    const response = await fetch(`${baseUrl}/users/login`, {
+      method: 'OPTIONS',
+      headers: {
+        Origin: 'https://collection-pokemon-tcg-kappa.vercel.app',
+        'Access-Control-Request-Method': 'POST',
+        'Access-Control-Request-Headers': 'authorization,content-type',
+      },
+    });
+
+    assert.equal(response.status, 204);
+    assert.equal(
+      response.headers.get('access-control-allow-origin'),
+      'https://collection-pokemon-tcg-kappa.vercel.app'
+    );
+    assert.match(response.headers.get('access-control-allow-headers'), /authorization/i);
+    assert.match(response.headers.get('access-control-allow-headers'), /content-type/i);
+  });
+});
+
+test('preflight CORS nao libera origens desconhecidas', async () => {
+  await withServer(async (baseUrl) => {
+    const response = await fetch(`${baseUrl}/users/login`, {
+      method: 'OPTIONS',
+      headers: {
+        Origin: 'https://origem-desconhecida.example',
+        'Access-Control-Request-Method': 'POST',
+      },
+    });
+
+    assert.equal(response.headers.get('access-control-allow-origin'), null);
+  });
+});
+
+test('atualizacao de preços da coleção exige autenticação', async () => {
+  await withServer(async (baseUrl) => {
+    const response = await fetch(`${baseUrl}/collections/update-prices`, {
+      method: 'POST',
+    });
+
+    assert.equal(response.status, 401);
+    assert.deepEqual(await response.json(), { error: 'Token nao informado.' });
+  });
+});
+
 test('health endpoint continua retornando 503 sem banco configurado', async () => {
   await withServer(async (baseUrl) => {
     const response = await fetch(`${baseUrl}/health`);

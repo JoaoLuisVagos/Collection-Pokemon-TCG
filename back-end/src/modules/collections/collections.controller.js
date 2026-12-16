@@ -4,6 +4,9 @@ const {
   deleteCardFromCollection,
   removeOneCardFromCollection,
 } = require('./collections.service');
+const { updateCardPricesFromLiga } = require('../cards/cards.service');
+
+let priceUpdateRunning = false;
 
 async function addToCollection(req, res) {
   try {
@@ -49,9 +52,28 @@ async function removeOneCardCollection(req, res) {
   }
 }
 
+async function updateCollectionPrices(req, res) {
+  if (priceUpdateRunning) {
+    return res.status(409).json({ error: 'A atualização de preços já está em andamento.' });
+  }
+
+  priceUpdateRunning = true;
+
+  try {
+    const result = await updateCardPricesFromLiga();
+    return res.json({ message: 'Atualização de preços concluída.', ...result });
+  } catch (error) {
+    const statusCode = error.statusCode || 500;
+    return res.status(statusCode).json({ error: error.message });
+  } finally {
+    priceUpdateRunning = false;
+  }
+}
+
 module.exports = {
   addToCollection,
   getCollection,
   deleteCardCollection,
   removeOneCardCollection,
+  updateCollectionPrices,
 };
