@@ -7,8 +7,13 @@ import CardArt from '../components/cards/CardArt';
 import ToastContainer from '../components/ToastContainer';
 
 function formatBrl(value) {
-  return Number.isFinite(Number(value))
-    ? `R$ ${Number(value).toFixed(2).replace('.', ',')}`
+  if (value === null || value === undefined || value === '') {
+    return 'N/A';
+  }
+
+  const amount = Number(value);
+  return Number.isFinite(amount)
+    ? `R$ ${amount.toFixed(2).replace('.', ',')}`
     : 'N/A';
 }
 
@@ -212,6 +217,17 @@ function CollectionPage() {
                   <strong>{item.card.name}</strong>
                   <span>{item.card.setName}</span>
                   <span>Quantidade: {item.amount}</span>
+                  <span>Valor médio usado no total: {formatBrl(item.card.collectionUnitPriceBrl)}</span>
+                  {item.amount > 1 ? (
+                    <span>
+                      Subtotal ({item.amount} × {formatBrl(item.card.collectionUnitPriceBrl)}):{' '}
+                      {formatBrl(
+                        item.card.collectionUnitPriceBrl == null
+                          ? null
+                          : Number(item.card.collectionUnitPriceBrl) * Number(item.amount)
+                      )}
+                    </span>
+                  ) : null}
                 </span>
               </button>
               <div className="card-tile-actions">

@@ -53,6 +53,7 @@ function mapCollectionRow(row) {
       image: row.liga_image_url,
       priceUsd: row.price_usd_card,
       priceBrl: row.price_brl_card ?? row.amount__price_card,
+      collectionUnitPriceBrl: row.price_brl_card == null ? null : Number(row.price_brl_card),
       estimatedPriceBrl: row.amount__price_card,
       ligaPriceMin: row.liga_price_min == null ? null : Number(row.liga_price_min),
       ligaPriceAvg: row.liga_price_avg == null ? null : Number(row.liga_price_avg),
